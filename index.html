@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f9f5">
+    <title>에코델타시티 교통 시뮬레이터</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><i></i></span>
+        <span><strong>에코델타시티</strong><small>교통 시뮬레이터</small></span>
+      </div>
+      <p class="top-context">부산 에코델타시티 <span aria-hidden="true">/</span> 에코누비 강서구 15-1</p>
+      <button class="plain-button" id="sources-open" type="button">자료와 가정</button>
+    </header>
+    <main class="layout">
+      <aside class="sidebar" aria-label="운행 시나리오와 결과">
+        <section class="scenario" aria-labelledby="page-title">
+          <h1 id="page-title">에코누비 15-1</h1>
+          <label for="scenario-select">운행 시나리오</label>
+          <select id="scenario-select">
+            <option value="before">개편 전</option>
+            <option value="after" selected>2026년 3월 20일 개편</option>
+            <option value="tuned">오전 배차 조정</option>
+          </select>
+          <label class="demand">모의 수요
+            <select id="demand" aria-label="모의 수요">
+              <option value="0.7">낮음</option><option value="1" selected>보통</option><option value="1.3">높음</option>
+            </select>
+          </label>
+        </section>
+        <section class="replay-panel" aria-labelledby="replay-title">
+          <div class="section-head"><h2 id="replay-title">재생 현황</h2><span>선택 시각 기준</span></div>
+          <div class="live-grid">
+            <div><span><i class="dot queue"></i>정류장 대기</span><strong id="waiting-count">—</strong><small>명</small></div>
+            <div><span><i class="dot onboard"></i>차내 승객</span><strong id="onboard-count">—</strong><small>명</small></div>
+            <div><span><i class="dot arrived"></i>하단역 하차</span><strong id="arrived-count">—</strong><small>명</small></div>
+            <div><span><i class="dot vehicle"></i>운행 차량</span><strong id="vehicle-count">—</strong><small>대</small></div>
+          </div>
+          <div id="queue-legend" class="queue-legend" aria-label="정류장 대기 인원 범례"></div>
+        </section>
+        <section class="results" aria-labelledby="result-title">
+          <div class="section-head"><h2 id="result-title">운행안 비교</h2><span class="data-tag">모의 결과</span></div>
+          <p class="section-note" id="comparison-note">07:00–09:00 하단역 방면 출발 수요</p>
+          <div class="focus" id="groups" role="group" aria-label="승객 집단">
+            <button type="button" data-group="all" aria-pressed="true">전체</button>
+            <button type="button" data-group="new" aria-pressed="false">연장 구간 주민</button>
+            <button type="button" data-group="existing" aria-pressed="false">기존 정류장 주민</button>
+          </div>
+          <div id="metrics" class="metrics" aria-live="polite"></div>
+          <p id="dispatch-note" class="dispatch-note"></p>
+        </section>
+        <section class="stop-lookup" aria-label="정류장 검색">
+          <label for="stop-select">정류장 찾기</label>
+          <select id="stop-select"><option value="">정류장 선택</option></select>
+        </section>
+      </aside>
+      <section class="viewer" aria-label="에코델타시티 운행 지도">
+        <div id="map" class="map-stage">
+          <p id="map-status" class="map-status" role="status">3D 지도를 불러오는 중</p>
+          <div id="map-labels" class="map-labels"></div>
+        </div>
+        <div class="map-title">
+          <h2 id="map-area">에코델타시티</h2>
+          <div class="route-key"><span><i></i>15-1번</span><span id="extension-key"><i></i>연장 구간</span></div>
+        </div>
+        <div class="map-views" role="group" aria-label="지도 시점">
+          <button id="view-3d" type="button" aria-pressed="true">3D</button>
+          <button id="view-2d" type="button" aria-pressed="false">2D</button>
+        </div>
+        <div class="map-controls" role="group" aria-label="지도 조작">
+          <button id="zoom-in" type="button" aria-label="지도 확대" title="확대">+</button>
+          <button id="zoom-out" type="button" aria-label="지도 축소" title="축소">−</button>
+          <button id="home-view" type="button" aria-label="노선 전체 보기" aria-pressed="false">전체</button>
+          <button id="extension-view" type="button" aria-label="연장 구간 확대" aria-pressed="true">연장</button>
+        </div>
+        <aside class="detail-panel" id="detail-panel" aria-labelledby="detail-title" hidden>
+          <div class="section-head"><h2 id="detail-title"></h2><button type="button" id="close-detail" aria-label="상세 닫기">×</button></div>
+          <div id="detail-body"></div>
+        </aside>
+        <div class="timeline">
+          <div class="timeline-meta"><span>재생 시각</span><output id="time-display" for="time">08:13</output><span>평일 오전 · 모의 운행</span></div>
+          <div class="timeline-row">
+            <button id="restart" type="button" class="plain-button" aria-label="처음으로">↶</button>
+            <button id="play" type="button" class="play" aria-label="재생" aria-pressed="false"><span aria-hidden="true">▶</span></button>
+            <div class="timeline-track">
+              <input id="time" type="range" min="420" max="540" step="0.25" value="493" aria-label="재생 시각">
+              <div class="ticks" aria-hidden="true"><span>07:00</span><span>07:30</span><span>08:00</span><span>08:30</span><span>09:00</span></div>
+            </div>
+            <label class="speed"><span class="sr-only">재생 속도</span><select id="speed"><option value="15">15×</option><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option></select></label>
+          </div>
+          <div class="timeline-footer"><span>드래그 회전 · 스크롤 확대 · 정류장과 차량 클릭</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></div>
+        </div>
+      </section>
+    </main>
+    <dialog id="sources-dialog" aria-labelledby="sources-title">
+      <form method="dialog" class="dialog-head"><h2 id="sources-title">자료와 가정</h2><button type="submit" class="plain-button" autofocus aria-label="닫기">닫기</button></form>
+      <div id="sources-body" class="dialog-body"></div>
+    </dialog>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>
