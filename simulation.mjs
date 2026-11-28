@@ -3,6 +3,7 @@ const COHORT_START = 420;
 const COHORT_END = 540;
 const BOARDING_CUTOFF = 720;
 const BEFORE_START = 2;
+const DEFAULT_BEFORE_WALK_MINUTES = 9;
 const DIRECTIONS = ['outbound', 'inbound'];
 const MODEL = Object.freeze({
   routeId: '15-1',
@@ -66,15 +67,23 @@ function legTimes(network) {
       || network.legs.length !== network.stops.length - 1) {
     throw new RangeError('Expected 14 ordered stops and 13 connecting legs.');
   }
-  return network.legs.map((points) => {
+  const speeds = network.legCruiseKmh;
+  if (speeds !== undefined && (!Array.isArray(speeds) || speeds.length !== network.legs.length)) {
+    throw new RangeError('Expected one cruise speed entry per leg.');
+  }
+  return network.legs.map((points, index) => {
     if (!Array.isArray(points) || points.length < 2 || !points.every((point) =>
       Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) {
       throw new TypeError('Each leg needs at least two finite [lon, lat] points.');
     }
+    const speed = speeds?.[index] ?? MODEL.cruiseKmh;
+    if (!Number.isFinite(speed) || speed <= 0) {
+      throw new RangeError(`Expected a positive cruise speed for leg ${index + 1}.`);
+    }
     const distance = points.slice(1).reduce(
-      (km, point, index) => km + segmentKm(points[index], point), 0,
+      (km, point, pointIndex) => km + segmentKm(points[pointIndex], point), 0,
     );
-    return Math.max(MODEL.minimumLegMinutes, 60 * distance / MODEL.cruiseKmh);
+    return Math.max(MODEL.minimumLegMinutes, 60 * distance / speed);
   });
 }
 
@@ -120,10 +129,10 @@ function summarize(people) {
   };
 }
 
-function simulate(id, startStop, schedule, durations, sourceDemand, beforeWalkMinutes) {
+function simulate(id, startStop, schedule, durations, sourceDemand, walkTimes) {
   const hadan = durations.length;
   const people = sourceDemand.map(({ origin, sourceAt }) => {
-    const walk = origin < startStop ? beforeWalkMinutes : 0;
+    const walk = origin < startStop ? walkTimes.byOrigin[origin] : 0;
     return {
       group: origin < BEFORE_START ? 'new' : 'existing',
       sourceAt, walk, stop: Math.max(startStop, origin), queueAt: sourceAt + walk,
@@ -350,7 +359,8 @@ function simulate(id, startStop, schedule, durations, sourceDemand, beforeWalkMi
       },
     },
     assumptions: {
-      ...MODEL, beforeWalkMinutes, cohortStart: COHORT_START, cohortEnd: COHORT_END,
+      ...MODEL, beforeWalkMinutes: walkTimes.fallback, beforeWalkMinutesByOrigin: [...walkTimes.byOrigin],
+      cohortStart: COHORT_START, cohortEnd: COHORT_END,
       boardingCutoff: BOARDING_CUTOFF, simulationStart, simulationEnd,
       syntheticDemand: true, baseRidersByOrigin: [...BASE_RIDERS],
     },
@@ -428,23 +438,36 @@ function findTunedRun(after, schedule, simulateAfter) {
  * Empty averages/rates are null. Skipped departures count canceled slots from
  * both directions through 12:00. Tuning scores riders who missed their first
  * bus, waited at least 15 minutes, or never boarded, using the same cohort.
+ * For the extension origins, an explicit beforeWalkMinutes overrides stop
+ * estimates. Stops without estimates retain the default walk time.
  */
-export function buildRuns(network, demandFactor = 1, { beforeWalkMinutes = 9 } = {}) {
+export function buildRuns(network, demandFactor = 1, { beforeWalkMinutes } = {}) {
   if (!Number.isFinite(demandFactor) || demandFactor < 0) {
     throw new RangeError('Demand factor must be finite and nonnegative.');
   }
-  if (!Number.isFinite(beforeWalkMinutes) || beforeWalkMinutes < 0) {
+  if (beforeWalkMinutes !== undefined && (!Number.isFinite(beforeWalkMinutes) || beforeWalkMinutes < 0)) {
     throw new RangeError('Before walk time must be finite and nonnegative.');
   }
 
   const durations = legTimes(network);
+  const fallbackWalkMinutes = beforeWalkMinutes ?? DEFAULT_BEFORE_WALK_MINUTES;
+  const walkTimes = {
+    fallback: fallbackWalkMinutes,
+    byOrigin: network.stops.slice(0, BEFORE_START).map((stop) => {
+      const minutes = beforeWalkMinutes ?? stop?.beforeWalk?.minutes ?? fallbackWalkMinutes;
+      if (!Number.isFinite(minutes) || minutes < 0) {
+        throw new RangeError('Expected a finite, nonnegative stop walk time.');
+      }
+      return minutes;
+    }),
+  };
   const beforeSchedule = readSchedule(network, 'before');
   const afterSchedule = readSchedule(network, 'after');
   const demand = makeDemand(demandFactor);
   const simulateAfter = (id, schedule) =>
-    simulate(id, 0, schedule, durations, demand, beforeWalkMinutes);
+    simulate(id, 0, schedule, durations, demand, walkTimes);
 
-  const before = simulate('before', BEFORE_START, beforeSchedule, durations, demand, beforeWalkMinutes);
+  const before = simulate('before', BEFORE_START, beforeSchedule, durations, demand, walkTimes);
   const after = simulateAfter('after', afterSchedule);
   const tuned = findTunedRun(after, afterSchedule, simulateAfter);
   return { before, after, tuned };

@@ -96,7 +96,7 @@ function renderMetrics() {
   if (state.run === "tuned" && run.tuning) {
     notes.push(typeof run.tuning === "string" ? run.tuning : run.tuning.label ?? "같은 편수로 오전 출발 시각을 비교했습니다.");
   }
-  if (run.metrics.skippedDepartures > 0) notes.push(`가정한 차량 수와 운행시간에서 미출발 ${run.metrics.skippedDepartures}편`);
+  if (run.metrics.skippedDepartures > 0) notes.push(`이 모의 운행에서 ${run.metrics.skippedDepartures}편이 출발하지 못했습니다.`);
   byId("dispatch-note").textContent = notes.join(" · ");
 }
 
@@ -109,7 +109,14 @@ function stopDetails(run, counts, time, index) {
       if (visit.stop === index && visit.at >= time) next = Math.min(next, visit.at);
     }
   }
-  if (!serves) return ["개편 전 노선에서는 정차하지 않습니다."];
+  if (!serves) {
+    const lines = ["개편 전 노선에서는 정차하지 않습니다."];
+    const walk = network.stops[index].beforeWalk;
+    if (walk) {
+      lines.push(`기존 출발 정류장까지 모의 도보는 약 ${integer.format(Math.round(walk.distanceMeters))}m, ${decimal.format(walk.minutes)}분입니다.`);
+    }
+    return lines;
+  }
   const lines = [`현재 대기 ${integer.format(counts[index])}명`];
   if (index !== network.stops.length - 1) {
     lines.push(Number.isFinite(next) ? `하단역 방면 다음 차량 ${clock(next)}` : "모의 구간 내 후속 차량 없음");
@@ -124,15 +131,22 @@ function renderDetail(run, counts, active, time) {
   if (!selection) return;
   const { kind, id } = selection;
   const isStop = kind === "stop";
-  const title = isStop ? network.stops[id].name : `${Number(id.split("-").at(-1))}호차`;
+  const title = isStop ? network.stops[id].name : `모의 ${Number(id.split("-").at(-1))}호차`;
   const vehicle = isStop ? null : active.find(item => item.id === id);
   const lines = isStop ? stopDetails(run, counts, time, id) : [];
   if (vehicle) {
     const toHadan = vehicle.direction === "outbound";
     lines.push(`${toHadan ? "하단역 방면" : "에코델타시티 방면"} · ${clock(vehicle.scheduled)} 출발`);
-    lines.push(`차내 ${vehicle.onboard}명 / 가정 정원 ${run.assumptions.capacity}명`);
+    lines.push(`차내 ${vehicle.onboard}명 / 모의 탑승 상한 ${run.assumptions.capacity}명`);
     if (vehicle.next !== undefined) lines.push(`다음 정류장 ${network.stops[vehicle.next].name}`);
   } else if (!isStop) lines.push("이 시각에는 운행 중이 아닙니다.");
+  if (!isStop && network.fleet) {
+    const { announcedCount, vehicleType, operationRecord } = network.fleet;
+    lines.push(`개통 자료에 따르면 이 노선에 ${vehicleType} ${announcedCount}대가 배정됐습니다.`);
+    if (operationRecord) {
+      lines.push(`강서구 운행정보(${operationRecord.asOf})에는 ${operationRecord.operator} 운행 ${operationRecord.operatingVehicles}대, 예비 ${operationRecord.spareVehicles}대로 기록돼 있습니다.`);
+    }
+  }
   const key = [title, ...lines].join("|");
   if (key === lastPanelKey) return;
   lastPanelKey = key;
@@ -189,22 +203,28 @@ function tick(now) {
 }
 
 function populatedDialog() {
+  const baseRiders = runs.after.assumptions.baseRidersByOrigin.reduce((sum, count) => sum + count, 0);
   const assumptions = [
-    "노선의 정류장 순서와 종점 시간표는 실제 공고 자료입니다. 지도는 공개 공간 데이터를 사용합니다. 높이 자료가 없으면 기본값을 적용하고, 버스 위치는 구간별 주행시간으로 보간합니다.",
-    "정류장별 도착 수요, 차량 배치·정원, 보행과 주행시간은 가정입니다. 오전 하단역 방면의 같은 가상 승객을 세 운행안에 적용합니다. 추가 도보는 개편 전 연장 구간 주민에게 가정한 9분입니다.",
+    `보통 수요는 오전 07:00–09:00 하단역 방면의 가상 승객 ${baseRiders}명입니다. 동일한 가상 승객을 세 운행안에 적용합니다. 차량의 출발 전 위치와 탑승 상한 ${runs.after.assumptions.capacity}명은 모의 운행 가정입니다.`,
+    "구간별 주행시간은 도로 유형과 종점 시간표를 참고해 추정합니다. 토요일 오전의 실제 도로 속도를 참고값으로 대조했습니다. 버스 위치는 모의 주행시간으로 보간합니다.",
+    "개편 전 연장 구간의 추가 도보는 기존 버스 노선 선형을 활용한 추정입니다. 최신 공개 지도에서 통행 가능한 보행 경로를 확인하지 못했습니다.",
+    "3D 건물은 공개 지도 도형을 사용합니다. 층수만 있는 건물은 층당 3.1m로 계산하고, 높이와 층수 정보가 모두 없으면 기본 높이 10m로 표시합니다.",
     "첫 버스 탑승률은 집단 전체 승객 중 첫 승차 기회에 탄 비율입니다. 평균 대기는 탑승 승객, 평균 이동은 하단역 도착 승객을 기준으로 계산합니다.",
     "재생은 07:00–09:00 구간을 보여주며, 지표는 이 시간대에 출발한 승객의 정오까지 탑승 및 하단역 도착 결과를 집계합니다.",
   ];
   const body = byId("sources-body");
-  body.append(makeElement("h3", "데이터 해석"));
+  body.append(makeElement("h3", "모의 운행의 가정"));
   const ul = makeElement("ul");
   for (const note of assumptions) ul.append(makeElement("li", note));
   body.append(ul, makeElement("h3", "노선·지도 자료"));
-  if (network.notes?.length) {
-    const notes = makeElement("ul");
-    network.notes.forEach(note => notes.append(makeElement("li", note)));
-    body.append(notes);
+  const notes = makeElement("ul");
+  if (network.ridershipReference) {
+    const { calendarDays, cardTransactions } = network.ridershipReference;
+    const daily = integer.format(Math.round(cardTransactions / calendarDays));
+    notes.append(makeElement("li", `부산시 자료의 2025년 15-1번 종일 교통카드 이용은 ${integer.format(cardTransactions)}건입니다. 개통일부터 연말까지 ${calendarDays}일로 나누면 하루 약 ${daily}건입니다. 이 집계는 노선 전체 이용 규모를 보여주며, 정류장·방향·시간대별 수치는 제공하지 않습니다.`));
   }
+  for (const note of network.notes ?? []) notes.append(makeElement("li", note));
+  if (notes.childElementCount) body.append(notes);
   const sources = makeElement("ul");
   for (const { label, url } of network.sources ?? []) {
     if (!url.startsWith("https://")) continue;

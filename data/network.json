@@ -1,7 +1,9 @@
 {
   "stops": [
-    {"id": "BSB518980000", "name": "강서초등학교", "lon": 128.91832646, "lat": 35.14973721},
-    {"id": "BSB519000000", "name": "에코델타더베르힐·중흥", "lon": 128.91443678, "lat": 35.15137584},
+    {"id": "BSB518980000", "name": "강서초등학교", "lon": 128.91832646, "lat": 35.14973721,
+      "beforeWalk": {"distanceMeters": 1289.881, "minutes": 21.498}},
+    {"id": "BSB519000000", "name": "에코델타더베르힐·중흥", "lon": 128.91443678, "lat": 35.15137584,
+      "beforeWalk": {"distanceMeters": 761.031, "minutes": 12.684}},
     {"id": "BSB518300000", "name": "에코델타e편한세상·푸르지오", "lon": 128.91392792, "lat": 35.14534414},
     {"id": "BSB518280000", "name": "대저중앙초·가락중", "lon": 128.91703585, "lat": 35.14219488},
     {"id": "BSB516260000", "name": "에코델타수자인", "lon": 128.9153141, "lat": 35.13918512},
@@ -213,6 +215,7 @@
       [128.96493593, 35.10612419]
     ]
   ],
+  "legCruiseKmh": [27.8, 25, 21.7, 25.3, 25.3, 27, 26.7, 28, 28, 28, 28, 27.9, 28],
   "schedules": {
     "before": {
       "outbound": [370, 400, 435, 470, 510, 550, 590, 630, 670, 700, 730, 760, 820, 860, 900, 935, 970, 1005, 1065, 1100, 1140, 1170, 1200, 1230, 1260, 1290, 1320],
@@ -223,6 +226,25 @@
       "inbound": [423, 453, 488, 533, 578, 623, 668, 718, 763, 788, 833, 873, 938, 973, 1003, 1040, 1088, 1133, 1180, 1233, 1278, 1313, 1343, 1373]
     }
   },
+  "fleet": {
+    "announcedFor": "2025-10-30",
+    "announcedCount": 3,
+    "vehicleType": "중형 전기 저상버스",
+    "operationRecord": {
+      "asOf": "2025-11-14",
+      "operator": "녹산버스",
+      "operatingVehicles": 3,
+      "spareVehicles": 0,
+      "recordedDistance": 24,
+      "headwayMinutes": 35
+    }
+  },
+  "ridershipReference": {
+    "openingDate": "2025-10-30",
+    "yearEnd": "2025-12-31",
+    "calendarDays": 63,
+    "cardTransactions": 8919
+  },
   "sources": [
     {"label": "부산 강서구청 · 연장 전 시간표 (2025-10-30 시행)", "url": "https://www.bsgangseo.go.kr/common/file/download.do?atchFileId=54B6090FACD029227AF72E8B76714524B31E5B4C08EE80497EAD53292B02F5B3&fileSn=021600BA8EE448329209E62409851956"},
     {"label": "부산 강서구청 · 3월 연장 시간표 ZIP (2026-03-20 시행)", "url": "https://www.bsgangseo.go.kr/common/file/download.do?atchFileId=54B6090FACD029227AF72E8B76714524808972DE609837A2F701BA66F457822E&fileSn=CDA815D2C764BAF699DAF894ED392877"},
@@ -232,12 +254,25 @@
     {"label": "부산 BIMS · 현행 15-1 정류소 좌표", "url": "https://bus.busan.go.kr/busanBIMS/Ajax/busLineList.asp?optBusNum=2100051191"},
     {"label": "부산 BIMS · 현행 15-1 노선 좌표열", "url": "https://bus.busan.go.kr/busanBIMS/Ajax/busLineCoordList.asp?busLineid=%B0%AD%BC%AD%B1%B815-1"},
     {"label": "국토교통부 TAGO · 정류장 위치정보 (2026-11-09 CSV)", "url": "https://www.data.go.kr/data/15067528/fileData.do"},
-    {"label": "국토교통부 TAGO · 정류장 위치정보 (2025-10-31 CSV 보존본)", "url": "https://bus.harudiary.com/datasets/locations/"}
+    {"label": "국토교통부 TAGO · 정류장 위치정보 (2025-10-31 CSV 보존본)", "url": "https://bus.harudiary.com/datasets/locations/"},
+    {"label": "국회부산도서관 · 강서구 개통 안내 포스터의 노선별 배정 대수", "url": "https://busan.nanet.go.kr/notice/nadlDetail.do?listUrl=/notice/nadlList.do&newsId=300"},
+    {"label": "부산광역시 · 에코누비 개통 및 전기 저상버스 투입", "url": "https://www.busan.go.kr/nbtnewsBU/1703610"},
+    {"label": "부산광역시 · 개통 보도자료 본문과 노선별 배정표 (영문)", "url": "https://www.busan.go.kr/eng/ai-translated-press-releases/1703620"},
+    {"label": "부산 강서구 · 마을버스 운행정보 (2025-11-14)", "url": "https://www.data.go.kr/data/15006063/fileData.do"},
+    {"label": "부산광역시 · 노선별 연간 교통카드 이용 건수 (2025년)", "url": "https://www.data.go.kr/data/15095329/fileData.do"},
+    {"label": "부산광역시 · 세부 도로 구간 통행속도 (2026-10-31)", "url": "https://www.data.go.kr/data/15041721/fileData.do"},
+    {"label": "부산광역시 · 구간 통행속도 집계 (2026-10-31)", "url": "https://www.data.go.kr/data/15041717/fileData.do"},
+    {"label": "OpenStreetMap · 배경 지도 출처와 이용 조건", "url": "https://www.openstreetmap.org/copyright"}
   ],
   "notes": [
     "출발 시각은 부산 강서구청 공고 시간표를 따르며, 두 시간표 모두 평일과 주말에 동일합니다.",
     "연장 전(2025년 10월 30일 시행)은 에코델타e편한세상·푸르지오에서, 연장 후(2026년 3월 20일 시행)는 강서초등학교에서 하단역 방면으로 출발합니다. 반대 방향은 두 경우 모두 하단역에서 출발합니다.",
-    "정류장 좌표는 하단역 방면 승강장 대표점입니다. 에코델타수자인에는 2025년 10월 TAGO 좌표를, 나머지 정류장에는 2026년 11월 TAGO 좌표를 사용했습니다.",
-    "구간 선형은 현행 부산 BIMS 하단역 방면 경로에서 3월 노선 구간을 잘라 재구성했습니다. 3월 당시 도로 선형과 반대 방향의 별도 승강장·차로는 표시용 근사입니다."
+    "정류장 좌표는 하단역 방면 승강장 대표점입니다. 국토교통부 정류장 위치 자료에서 에코델타수자인은 2025년 10월 좌표를, 나머지 정류장은 2026년 11월 좌표를 사용했습니다.",
+    "부산 버스정보관리시스템의 현행 하단역 방면 경로에서 3월 노선의 구간 선형을 재구성했습니다. 3월 당시 도로와 반대 방향의 승강장·차로는 근사해 표시합니다.",
+    "2025년 11월 14일 강서구 운행정보에서 녹산버스, 운행차량 3대, 예비차 0대, 배차간격 35분을 확인했습니다. 운행거리 24는 개통기 노선의 왕복 약 24km와 일치합니다. 개통 자료의 차종은 중형 전기 저상버스입니다.",
+    "부산 버스정보관리시스템의 현행 안내는 디에트르더퍼스트에서 출발하며 배차간격을 40분으로 표시합니다. 모의 운행은 2026년 3월 20일 개편 시간표와 그때의 정류장 범위를 사용합니다.",
+    "2026년 10월 31일 토요일 오전 도로 관측에서 하구둑 동측과 하단교차로 사이의 양방향 속도 중앙값은 시속 34.5km였습니다. 모의 순항속도는 도로 유형별 추정값을 사용합니다. 평일 출근 시간과 버스 자체의 실측 속도는 확인하지 못했습니다.",
+    "최신 공개 지도에서 두 연장 정류장과 기존 출발 정류장을 잇는 통행 가능한 보행 경로를 확인하지 못했습니다. 개편 전 추가 도보는 기존 버스 노선 선형과 초속 1m를 적용한 추정값으로 강서초등학교 약 21.5분, 에코델타더베르힐·중흥 약 12.7분입니다.",
+    "공개 지도에서 호반써밋과 강서경찰서 주변 건물을 보강했습니다. 강서초등학교와 에코델타더베르힐·중흥 정류장 반경 500m에는 제공 원본의 건물 윤곽이 없습니다."
   ]
 }

@@ -149,6 +149,44 @@ test('all three variants reuse a deterministic cohort and conserve riders and bu
   assert.equal(buildRuns(network, 1, { beforeWalkMinutes: 4 }).before.metrics.groups.new.averageWalk, 4);
 });
 
+test('per-stop walks shift the same cohort and an explicit walk time overrides both estimates', () => {
+  const network = fixture();
+  network.stops[0].beforeWalk = { minutes: 6 };
+  network.stops[1].beforeWalk = { minutes: 12 };
+  const { before, after } = buildRuns(network);
+  const entries = (run, stop) => run.queues.filter(({ delta, stop: index }) =>
+    delta === 1 && index === stop,
+  ).map(({ time }) => time);
+  assert.deepEqual(entries(before, 2), [
+    ...entries(after, 0).map((time) => time + 6),
+    ...entries(after, 1).map((time) => time + 12),
+    ...entries(after, 2),
+  ].sort((a, b) => a - b));
+  assert.equal(after.metrics.averageWalk, 0);
+  assertRunInvariants(before, 2);
+  assert.equal(buildRuns(network, 1, { beforeWalkMinutes: 4 }).before.metrics.groups.new.averageWalk, 4);
+  delete network.stops[1].beforeWalk;
+  assert.deepEqual(buildRuns(network).before.assumptions.beforeWalkMinutesByOrigin, [6, 9]);
+});
+
+test('leg profiles apply in both directions and an unset entry keeps the default speed', () => {
+  const network = fixture();
+  network.schedules.after = { outbound: [400], inbound: [500] };
+  const baseline = buildRuns(network, 0);
+  network.legCruiseKmh = [12.5, ...Array(12).fill(null)];
+  const runs = buildRuns(network, 0);
+  assert.deepEqual(runs.before, baseline.before);
+  const duration = (trip, index) => trip.visits[index + 1].at - trip.visits[index].depart;
+  for (const [tripIndex, legIndex] of [[0, 0], [1, 12]]) {
+    const modeled = runs.after.trips[tripIndex];
+    const original = baseline.after.trips[tripIndex];
+    assert.ok(Math.abs(duration(modeled, legIndex) - 2 * duration(original, legIndex)) < 1e-9);
+    assert.ok(Math.abs(duration(modeled, 1) - duration(original, 1)) < 1e-9);
+  }
+  network.legCruiseKmh[0] = 0;
+  assert.throws(() => buildRuns(network), /positive cruise speed/);
+});
+
 test('impossible departures are canceled at their scheduled terminal and time', () => {
   const network = fixture();
   const schedule = { outbound: [400, 401, 402, 403, 450], inbound: [404, 425] };
